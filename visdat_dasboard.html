@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Dashboard - Pacific Comparative Analysis</title>
+    
+    <!-- Tailwind CSS for Modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Interactive Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse for parsing embedded CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    
+    <!-- Leaflet CSS & JS for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* Ambient Animated Background Base */
+        body {
+            background-color: #020617;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        /* Smooth Cards & Hover Effects */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(52, 211, 153, 0.4);
+            box-shadow: 0 15px 25px -10px rgba(0, 0, 0, 0.5), 0 0 15px -5px rgba(52, 211, 153, 0.15);
+        }
+        
+        /* Custom Sliders for Simulator */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%;
+            background: #34d399; cursor: pointer; margin-top: -7px;
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px;
+        }
+        
+        .text-glow:hover {
+            color: #34d399; text-shadow: 0 0 12px rgba(52, 211, 153, 0.6); transition: 0.3s; cursor: pointer;
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Multi-Language System */
+        body.lang-en .fr { display: none !important; }
+        body.lang-fr .en { display: none !important; }
+
+        /* Custom Map Popup Styling */
+        .leaflet-popup-content-wrapper { background: rgba(15, 23, 42, 0.9); color: white; border-radius: 8px; border: 1px solid #334155;}
+        .leaflet-popup-tip { background: rgba(15, 23, 42, 0.9); }
+    </style>
+</head>
+<body class="lang-en font-sans min-h-screen selection:bg-emerald-500 selection:text-slate-950 pb-10 relative">
+
+    <!-- DYNAMIC SCROLL BACKGROUND (Asap & Air Laut yang Memanas) -->
+    <div id="ambient-bg" class="fixed inset-0 pointer-events-none -z-20 transition-all duration-75"></div>
+
+    <!-- Header -->
+    <header class="glass-card sticky top-0 z-50 px-6 py-5 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto flex flex-row justify-between items-center gap-4">
+            <div class="flex flex-col gap-2 max-w-4xl">
+                <span class="w-max text-xs font-bold tracking-widest text-emerald-400 uppercase bg-emerald-900/30 px-3 py-1 rounded-full border border-emerald-500/30">
+                    <span class="en">Interactive Research Dashboard</span><span class="fr">Tableau de Bord Interactif</span>
+                </span>
+                <h1 class="text-xl md:text-2xl font-extrabold text-white leading-tight">
+                    <span class="en">A Comparative Analysis of Carbon Emission Trends, Sea Temperature Anomalies, and Biodiversity in the Case Studies of Papua New Guinea and New Caledonia Against a Sample of 11 Other Pacific Nations</span>
+                    <span class="fr">Une Analyse Comparative des Tendances des Émissions de Carbone, des Anomalies de Température de la Mer et de la Biodiversité dans les Études de Cas de la Papouasie-Nouvelle-Guinée et de la Nouvelle-Calédonie par Rapport à 11 Autres Nations du Pacifique</span>
+                </h1>
+            </div>
+            
+            <!-- Dynamic Translation Button -->
+            <button id="langBtn" onclick="toggleLang()" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:opacity-80 transition-all w-16 text-center shrink-0">
+                EN
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-12 mt-4 relative z-10">
+
+        <!-- BACKGROUND & INTEGRATED DATA SOURCES -->
+        <section class="glass-card rounded-2xl p-6 md:p-8 border-l-4 border-l-emerald-500 shadow-xl">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="text-2xl">📖</span>
+                <h2 class="text-xl font-bold text-white tracking-wide"><span class="en">Background and Research Rationale</span><span class="fr">Contexte et Justification de la Recherche</span></h2>
+            </div>
+            
+            <!-- Grid 2 Column -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 text-slate-300 text-sm md:text-base leading-relaxed items-stretch">
+                <!-- Text Kolom Kiri -->
+                <div class="space-y-4 flex flex-col justify-center">
+                    <p>
+                        <span class="en">The Pacific region is frequently perceived as a homogeneous entity that is highly vulnerable to the impacts of global climate change. However, a deeper look at the internal dynamics among these nations reveals a massive disparity in both their carbon emission contributions and ecological resilience.</span>
+                        <span class="fr">La région du Pacifique est souvent perçue comme une entité homogène très vulnérable aux impacts du changement climatique mondial. Cependant, un examen plus approfondi de la dynamique interne de ces nations révèle une disparité massive à la fois dans leurs contributions aux émissions et dans leur résilience écologique.</span>
+                    </p>
+                    <p>
+                        <span class="en">This dashboard is designed to dissect these internal anomalies by focusing on two major industrial and extractive territories which are <strong class="text-emerald-400 text-glow">Papua New Guinea</strong> and <strong class="text-sky-400 text-glow">New Caledonia</strong>. We compare their environmental trajectory against a collective sample of 11 other Pacific Island Nations to expose the root causes of localized ecological stress.</span>
+                        <span class="fr">Ce tableau de bord est conçu pour disséquer ces anomalies internes en se concentrant sur deux grands territoires industriels et extractifs qui sont la <strong class="text-emerald-400 text-glow">Papouasie-Nouvelle-Guinée</strong> et la <strong class="text-sky-400 text-glow">Nouvelle-Calédonie</strong>. Nous comparons leur trajectoire environnementale à un échantillon de 11 autres nations du Pacifique pour exposer les causes du stress écologique.</span>
+                    </p>
+                </div>
+                
+                <!-- Kotak Data Source Kolom Kanan -->
+                <div class="bg-slate-950/60 p-6 rounded-2xl border border-slate-800/80 flex flex-col justify-center h-full shadow-inner">
+                    <h4 class="text-md font-bold text-white mb-3"><span class="en">Core Analysis Pillars and Official Data Sources</span><span class="fr">Piliers d'Analyse et Sources de Données Officielles</span></h4>
+                    <p class="text-sm text-slate-400 mb-4"><span class="en">We base our analysis on three core pillars</span><span class="fr">Nous basons notre analyse sur trois piliers principaux</span></p>
+                    <ul class="space-y-4 text-sm text-slate-300 list-disc list-inside">
+                        <li>
+                            <a href="https://data360.worldbank.org/en/indicator/OWID_CB_CO2" target="_blank" class="text-emerald-400 hover:text-emerald-300 font-bold underline decoration-emerald-500/50 underline-offset-4 text-glow transition-colors">
+                                <span class="en">Annual Carbon Emissions</span><span class="fr">Émissions Annuelles de Carbone</span>
+                            </a>
+                            <span class="block ml-5 mt-1 text-slate-400"><span class="en">representing the pace of industrialization.</span><span class="fr">représentant le rythme de l'industrialisation.</span></span>
+                        </li>
+                        <li>
+                            <a href="https://stats.pacificdata.org/vis?lc=en&df[ds]=SPC2&df[id]=DF_CLIMATE_CHANGE&df[ag]=SPC&df[vs]=1.0&av=true&dq=A.ST_ANOM.&pd=,&to[TIME_PERIOD]=false" target="_blank" class="text-amber-400 hover:text-amber-300 font-bold underline decoration-amber-500/50 underline-offset-4 text-glow transition-colors">
+                                <span class="en">Mean Sea Surface Temp Anomalies</span><span class="fr">Anomalies Moyennes de Température de la Mer</span>
+                            </a>
+                            <span class="block ml-5 mt-1 text-slate-400"><span class="en">acting as a direct indicator of marine climate stress.</span><span class="fr">agissant comme un indicateur direct de stress climatique marin.</span></span>
+                        </li>
+                        <li>
+                            <a href="https://stats.pacificdata.org/vis?lc=en&df[ds]=ds%3ASPC2&df[id]=DF_SDG_15&df[ag]=SPC&df[vs]=3.0&dq=A.ER_RSK_LST.........&pd=,&to[TIME_PERIOD]=false" target="_blank" class="text-rose-400 hover:text-rose-300 font-bold underline decoration-rose-500/50 underline-offset-4 text-glow transition-colors">
+                                <span class="en">Red List Index</span><span class="fr">Indice de la Liste Rouge</span>
+                            </a>
+                            <span class="block ml-5 mt-1 text-slate-400"><span class="en">to measure biodiversity health on a scale of zero to one.</span><span class="fr">pour mesurer la santé de la biodiversité sur une échelle de zéro à un.</span></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- PACIFIC MAP SECTION -->
+        <section class="space-y-4 pt-4">
+            <div class="space-y-3 w-full">
+                <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-indigo-500"></span> <span class="en">Geographical Sample</span><span class="fr">Échantillon Géographique</span>
+                </div>
+                <h3 class="text-2xl font-bold text-white"><span class="en">The Pacific Nations Distribution</span><span class="fr">La Répartition des Nations du Pacifique</span></h3>
+                <p class="text-slate-400 text-base leading-relaxed w-full">
+                    <span class="en">This interactive map illustrates the vast spread of the 13 Pacific nations evaluated in this study. From Palau in the west to French Polynesia in the far east we can visualize the massive geographical scale affected by localized carbon emissions from industrial centers like Papua New Guinea and New Caledonia.</span>
+                    <span class="fr">Cette carte interactive illustre la vaste répartition des 13 nations du Pacifique évaluées dans cette étude. De Palau à l'ouest jusqu'à la Polynésie française à l'est nous pouvons visualiser l'échelle géographique massive affectée par les émissions de carbone localisées des centres industriels comme la Papouasie-Nouvelle-Guinée et la Nouvelle-Calédonie.</span>
+                </p>
+            </div>
+            <div class="glass-card p-2 rounded-2xl relative z-0 shadow-2xl">
+                <div id="pacificMap" class="h-[400px] w-full rounded-xl bg-slate-200 border border-slate-700"></div>
+            </div>
+        </section>
+
+        <!-- KPI SUMMARY & INTERACTIVE FILTER -->
+        <section class="space-y-6 pt-4 border-t border-slate-800/80">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div class="space-y-2">
+                    <h3 class="text-lg font-bold text-white"><span class="en">Interactive Region Filter</span><span class="fr">Filtre de Région Interactif</span></h3>
+                    <p class="text-sm text-slate-400"><span class="en">Click the buttons below to isolate and animate the data across all charts instantly.</span><span class="fr">Cliquez sur les boutons ci-dessous pour isoler et animer instantanément les données sur tous les graphiques.</span></p>
+                </div>
+                <div class="flex flex-wrap gap-3 relative z-10">
+                    <button onclick="filterData('All')" id="btn-All" class="px-4 py-2 rounded-lg text-sm font-bold transition-all bg-emerald-500 text-slate-900 shadow-[0_0_15px_rgba(52,211,153,0.4)]">
+                        <span class="en">Compare All Nations</span><span class="fr">Comparer Toutes les Nations</span>
+                    </button>
+                    <button onclick="filterData('Papua New Guinea')" id="btn-PNG" class="px-4 py-2 rounded-lg text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-emerald-900/50 hover:text-emerald-400 border border-slate-700">
+                        <span class="en">Isolate Papua New Guinea</span><span class="fr">Isoler la Papouasie-N.-Guinée</span>
+                    </button>
+                    <button onclick="filterData('New Caledonia')" id="btn-NC" class="px-4 py-2 rounded-lg text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-sky-900/50 hover:text-sky-400 border border-slate-700">
+                        <span class="en">Isolate New Caledonia</span><span class="fr">Isoler la Nouvelle-Calédonie</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider"><span class="en">Total Sample Nations</span><span class="fr">Total des Nations</span></p>
+                    <p class="text-4xl font-black text-white mt-2">13</p>
+                    <p class="text-xs text-emerald-400 mt-2 font-medium"><span class="en">Spanning 30 Years from 1993 to 2022</span><span class="fr">S'étendant sur 30 Ans de 1993 à 2022</span></p>
+                </div>
+                <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider"><span class="en">Average Warming Anomaly</span><span class="fr">Anomalie de Réchauffement Moyenne</span></p>
+                    <p class="text-4xl font-black text-amber-400 mt-2">+0.85 °C</p>
+                    <p class="text-xs text-slate-400 mt-2"><span class="en">Highest recorded spike based on 2022 data</span><span class="fr">Pic le plus élevé enregistré sur les données de 2022</span></p>
+                </div>
+                <div class="glass-card p-5 rounded-2xl relative overflow-hidden group border-rose-900/40 shadow-[0_0_20px_rgba(225,29,72,0.1)]">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider"><span class="en">Red List Index Alert</span><span class="fr">Alerte de l'Indice de la Liste Rouge</span></p>
+                    <p class="text-4xl font-black text-rose-400 mt-2"><span class="en">Critical</span><span class="fr">Critique</span></p>
+                    <p class="text-xs text-rose-400/80 mt-2 font-medium"><span class="en">Consistent downward trend indicating extreme species loss</span><span class="fr">Tendance à la baisse indiquant une perte extrême d'espèces</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STORY PHASE 1: EMISSIONS -->
+        <section class="space-y-6 pt-4">
+            <div class="space-y-3 w-full">
+                <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> <span class="en">Phase 1 The Emission Catalysts</span><span class="fr">Phase 1 Les Catalyseurs d'Émissions</span>
+                </div>
+                <h3 class="text-2xl font-bold text-white"><span class="en">Explosive Carbon Footprint Disparity</span><span class="fr">Disparité Explosive de l'Empreinte Carbone</span></h3>
+                <p class="text-slate-400 text-base leading-relaxed w-full">
+                    <span class="en">The initiation of regional climate stress can be traced directly to carbon emissions. The visual data highlights an immense disparity where 11 sampled nations maintain stable and near-zero emission profiles while <strong>Papua New Guinea</strong> and <strong>New Caledonia</strong> exhibit explosive upward trends. Driven by intense energy expansion and massive extractive sectors these two territories dominate the cumulative carbon share which entirely skews the environmental balance of the region.</span>
+                    <span class="fr">Le début du stress climatique régional peut être attribué directement aux émissions de carbone. Les données soulignent une immense disparité où 11 nations maintiennent des profils stables proches de zéro tandis que la <strong>Papouasie-Nouvelle-Guinée</strong> et la <strong>Nouvelle-Calédonie</strong> affichent des tendances à la hausse explosives. Poussés par l'expansion énergétique et les secteurs extractifs ces deux territoires dominent la part cumulée de carbone ce qui fausse l'équilibre de la région.</span>
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">Historical Emission Trajectory</span><span class="fr">Trajectoire Historique des Émissions</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Total metric tons of CO2 emitted over time.</span><span class="fr">Total des tonnes métriques de CO2 émises au fil du temps.</span></p>
+                    <div class="h-80 relative"><canvas id="emissionChart"></canvas></div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">Cumulative Emission Share</span><span class="fr">Part des Émissions Cumulées</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Proportion of total emissions accumulated from 1993 to 2022.</span><span class="fr">Proportion des émissions totales accumulées de 1993 à 2022.</span></p>
+                    <div class="h-80 relative"><canvas id="doughnutChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STORY PHASE 2: WARMING & BIODIVERSITY -->
+        <section class="space-y-6 pt-4">
+            <div class="space-y-3 w-full">
+                <div class="flex items-center gap-2 text-amber-400 font-bold text-sm uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> <span class="en">Phase 2 Thermal Stress and Biodiversity Decay</span><span class="fr">Phase 2 Stress Thermique et Déclin de la Biodiversité</span>
+                </div>
+                <h3 class="text-2xl font-bold text-white"><span class="en">Oceanic Warming and Ecological Decay</span><span class="fr">Réchauffement Océanique et Déclin Écologique</span></h3>
+                <p class="text-slate-400 text-base leading-relaxed w-full">
+                    <span class="en">Elevated industrial emissions catalyze the rapid warming of the ocean water column which forces marine ecosystems to face unprecedented thermal stress. The charts below illustrate how higher sea temperature anomalies align with the decay of the Red List Index where a score of one indicates absolute stability and zero means extinction. The shrinking area on the chart clearly signifies disappearing biodiversity over the last three decades.</span>
+                    <span class="fr">Les émissions industrielles élevées catalysent le réchauffement de la colonne d'eau océanique ce qui force les écosystèmes marins à faire face à un stress thermique. Les graphiques ci-dessous illustrent comment les anomalies de température s'alignent avec la détérioration de l'Indice de la Liste Rouge où un score de un indique une stabilité absolue et zéro signifie l'extinction. La zone de diminution sur le graphique signifie la disparition de la biodiversité.</span>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">Sea Temperature Anomaly Distribution</span><span class="fr">Distribution des Anomalies de Température de la Mer</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Average thermal stress experienced per nation.</span><span class="fr">Stress thermique moyen subi par nation.</span></p>
+                    <div class="h-80 relative"><canvas id="tempAnomalyChart"></canvas></div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">Biodiversity Degradation Area</span><span class="fr">Zone de Dégradation de la Biodiversité</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Mapping the continuous loss of ecological stability.</span><span class="fr">Cartographie de la perte continue de stabilité écologique.</span></p>
+                    <div class="h-80 relative"><canvas id="areaChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STORY PHASE 3: CORRELATION -->
+        <section class="space-y-6 pt-4">
+            <div class="space-y-3 w-full">
+                <div class="flex items-center gap-2 text-sky-400 font-bold text-sm uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-sky-500"></span> <span class="en">Phase 3 The Correlation Evidence</span><span class="fr">Phase 3 Les Preuves de Corrélation</span>
+                </div>
+                <h3 class="text-2xl font-bold text-white"><span class="en">The Multivariate Correlation</span><span class="fr">La Corrélation Multivariée</span></h3>
+                <p class="text-slate-400 text-base leading-relaxed w-full">
+                    <span class="en">To determine if a hotter ocean directly eradicates biodiversity the scatter plot provides clear visual evidence of an inverse relationship where increasing temperature anomalies consistently pull the biodiversity index downward. To synthesize this crisis the final bubble chart takes a 2022 snapshot combining all three variables simultaneously. The horizontal axis represents temperature anomalies while the vertical axis shows the Red List Index and the bubble size corresponds to the actual carbon emission volume.</span>
+                    <span class="fr">Pour déterminer si un océan plus chaud éradique directement la biodiversité le nuage de points fournit une preuve visuelle d'une relation inverse où l'augmentation des températures entraîne l'indice vers le bas. Pour synthétiser cette crise le graphique à bulles final prend un instantané de 2022 combinant les trois variables simultanément. L'axe horizontal représente les anomalies de température tandis que l'axe vertical montre l'indice de la liste rouge et la taille de la bulle correspond au volume réel des émissions.</span>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">Temperature vs Biodiversity Pattern</span><span class="fr">Modèle Température vs Biodiversité</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Historical scatter correlation across all recorded years.</span><span class="fr">Corrélation historique dispersée sur toutes les années enregistrées.</span></p>
+                    <div class="h-80 relative"><canvas id="scatterChart"></canvas></div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl">
+                    <h4 class="text-md font-bold text-white mb-1"><span class="en">2022 Crisis Snapshot Analysis</span><span class="fr">Aperçu de la Crise en 2022</span></h4>
+                    <p class="text-xs text-slate-500 mb-4"><span class="en">Comparing temperature against biodiversity and emission volume.</span><span class="fr">Comparaison de la température par rapport à la biodiversité et au volume d'émission.</span></p>
+                    <div class="h-80 relative"><canvas id="bubbleChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANTI-MAINSTREAM FEATURE: LIVING ECOSYSTEM SIMULATOR -->
+        <section class="mt-16 glass-card p-8 rounded-3xl border border-emerald-500/40 relative overflow-hidden shadow-[0_0_40px_rgba(52,211,153,0.1)]">
+            <div class="absolute -top-32 -right-32 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
+                <div class="lg:col-span-1 space-y-4">
+                    <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider rounded-lg border border-emerald-500/30 shadow-[0_0_10px_rgba(52,211,153,0.2)]">
+                        <span class="en">Interactive Living Feature</span><span class="fr">Fonctionnalité Interactive Vivante</span>
+                    </span>
+                    <h3 class="text-2xl font-black text-white"><span class="en">Living Ecosystem Simulator</span><span class="fr">Simulateur d'Écosystème Vivant</span></h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        <span class="en">Rather than viewing the environment merely as static data points from the past we can interact with it as a living system. Adjust the mitigation efforts below to project how reducing emissions and oceanic cooling could theoretically restore the ecological balance for highly threatened areas by the year 2030.</span>
+                        <span class="fr">Plutôt que de considérer l'environnement uniquement comme des points de données statiques du passé nous pouvons interagir avec lui comme un système vivant. Ajustez les efforts d'atténuation ci-dessous pour projeter comment la réduction des émissions et le refroidissement océanique pourraient théoriquement restaurer l'équilibre écologique pour les zones très menacées d'ici l'année 2030.</span>
+                    </p>
+                </div>
+                
+                <div class="lg:col-span-1 space-y-8 bg-slate-900/60 p-6 rounded-2xl border border-slate-700/50">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-end">
+                            <label class="text-sm font-bold text-slate-300"><span class="en">Target Emission Reduction</span><span class="fr">Objectif de Réduction des Émissions</span></label>
+                            <span id="em-val" class="text-emerald-400 font-mono font-bold">-0%</span>
+                        </div>
+                        <input type="range" id="em-slider" min="0" max="80" value="0" class="w-full">
+                        <p class="text-xs text-slate-500"><span class="en">Simulate aggressively cutting industrial carbon output.</span><span class="fr">Simulez une réduction drastique de la production de carbone.</span></p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-end">
+                            <label class="text-sm font-bold text-slate-300"><span class="en">Sea Temp Cooling Target</span><span class="fr">Objectif de Refroidissement Océanique</span></label>
+                            <span id="temp-val" class="text-sky-400 font-mono font-bold">-0.0 °C</span>
+                        </div>
+                        <input type="range" id="temp-slider" min="0" max="1.5" step="0.1" value="0" class="w-full">
+                        <p class="text-xs text-slate-500"><span class="en">Simulate the restoration of ocean thermal equilibrium.</span><span class="fr">Simulez la restauration de l'équilibre thermique des océans.</span></p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1 flex flex-col items-center justify-center p-6 text-center">
+                    <p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4"><span class="en">Projected Red List Index</span><span class="fr">Indice de Liste Rouge Projeté</span></p>
+                    <div class="relative flex items-center justify-center w-44 h-44 rounded-full border-4 border-slate-700 bg-slate-900/80 shadow-inner transition-colors duration-500" id="rli-gauge">
+                        <span id="rli-result" class="text-6xl font-black text-white">0.64</span>
+                    </div>
+                    <p id="rli-status" class="mt-5 text-sm font-medium text-rose-400 px-4 py-1.5 bg-rose-500/10 rounded-full border border-rose-500/20"><span class="en">Current 2022 Crisis Level</span><span class="fr">Niveau de Crise Actuel en 2022</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONCLUSION & TEAM INFO -->
+        <section class="bg-gradient-to-r from-slate-900 to-emerald-950/30 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 mt-10 relative z-10">
+            <div class="flex items-center gap-3">
+                <span class="p-2 bg-emerald-500/10 rounded-xl text-emerald-400 font-bold text-xl">🎯</span>
+                <h2 class="text-xl font-bold text-white tracking-wide"><span class="en">Conclusion and Policy Recommendations</span><span class="fr">Conclusion et Recommandations Politiques</span></h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm text-slate-300 leading-relaxed">
+                <div class="space-y-3">
+                    <h4 class="text-white font-bold flex items-center gap-2 text-base"><span class="text-emerald-400">✔</span> <span class="en">Key Research Findings</span><span class="fr">Principales Conclusions</span></h4>
+                    <p>
+                        <span class="en">This comparative study provides empirical evidence of an ecological disparity within the Pacific. Papua New Guinea and New Caledonia act as massive emission contributors relative to their neighbors. This localized environmental burden manifests physically as escalating sea surface temperatures which linearly correlates with the systemic collapse of species stability.</span>
+                        <span class="fr">Cette étude comparative fournit des preuves empiriques d'une disparité écologique dans le Pacifique. La Papouasie-Nouvelle-Guinée et la Nouvelle-Calédonie agissent comme des contributeurs massifs d'émissions. Ce fardeau environnemental localisé se manifeste physiquement par une augmentation des températures de surface de la mer qui est corrélée linéairement avec l'effondrement de la stabilité des espèces.</span>
+                    </p>
+                </div>
+                <div class="space-y-3">
+                    <h4 class="text-white font-bold flex items-center gap-2 text-base"><span class="text-emerald-400">💡</span> <span class="en">Strategic Recommendations</span><span class="fr">Recommandations Stratégiques</span></h4>
+                    <p>
+                        <span class="en">Climate mitigation approaches in the Pacific can no longer be painted with a broad brush. Strict regulatory frameworks and ecological compensation mechanisms must be enforced specifically on high-emission territories. This holds them accountable for funding marine restoration and protecting the biodiversity of neighboring small island developing states that absorb the collateral damage.</span>
+                        <span class="fr">Les approches d'atténuation climatique dans le Pacifique ne peuvent plus être uniformes. Des cadres réglementaires stricts et des mécanismes de compensation écologique doivent être imposés spécifiquement aux territoires à fortes émissions. Cela les rend responsables du financement de la restauration marine et de la protection de la biodiversité des petits États insulaires voisins qui absorbent les dommages collatéraux.</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Group Team Info Section -->
+            <div class="mt-8 pt-6 border-t border-slate-800/80 flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
+                <div class="space-y-4">
+                    <h4 class="font-bold text-white uppercase tracking-wide text-xs">
+                        <span class="en">Team Members - Telkom University Surabaya</span>
+                        <span class="fr">Membres de l'équipe - Université Telkom Surabaya</span>
+                    </h4>
+                    <div class="flex flex-wrap items-center gap-6">
+                        <!-- Member 1 -->
+                        <div class="flex items-center gap-3">
+                            <img src="gambar1.png" alt="Vincent Berwyn C" class="w-12 h-12 rounded-full border-2 border-slate-700 object-cover shadow-lg">
+                            <div class="font-mono">
+                                <p class="text-slate-200 text-sm font-bold">Vincent Berwyn C</p>
+                                <p class="text-emerald-400 text-xs">103102400017</p>
+                            </div>
+                        </div>
+                        <!-- Member 2 -->
+                        <div class="flex items-center gap-3">
+                            <img src="gambar2.png" alt="Muhammad Iqbal" class="w-12 h-12 rounded-full border-2 border-slate-700 object-cover shadow-lg">
+                            <div class="font-mono">
+                                <p class="text-slate-200 text-sm font-bold">Muhammad Iqbal</p>
+                                <p class="text-emerald-400 text-xs">103102400020</p>
+                            </div>
+                        </div>
+                        <!-- Member 3 -->
+                        <div class="flex items-center gap-3">
+                            <img src="gambar3.png" alt="Akhmad Bustomi" class="w-12 h-12 rounded-full border-2 border-slate-700 object-cover shadow-lg">
+                            <div class="font-mono">
+                                <p class="text-slate-200 text-sm font-bold">Akhmad Bustomi</p>
+                                <p class="text-emerald-400 text-xs">103102400021</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-500 font-mono lg:text-right max-w-sm">
+                    <p>
+                        <span class="en">Dashboard powered by integrated historical data spanning from 1993 to 2022 and developed exclusively for the Interactive Dashboard Competition.</span>
+                        <span class="fr">Tableau de bord alimenté par des données historiques de 1993 à 2022 et développé exclusivement pour le Concours de Tableaux de Bord Interactifs.</span>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DATA & LOGIC SCRIPT -->
+    <script>
+        // Ambient Dynamic Scroll Background (Emisi Asap & Pemanasan Laut)
+        function initScrollBackground() {
+            const bg = document.getElementById('ambient-bg');
+            
+            function updateBg() {
+                const scrollY = window.scrollY;
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                const progress = maxScroll > 0 ? scrollY / maxScroll : 0;
+                
+                bg.style.background = `
+                    radial-gradient(120% 60% at 50% 0%, rgba(100, 116, 139, ${0.4 + progress * 0.4}) 0%, transparent 70%),
+                    linear-gradient(to top, rgba(239, 68, 68, ${0.2 + progress * 0.7}) 0%, transparent 60%),
+                    linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%)
+                `;
+            }
+            window.addEventListener('scroll', updateBg);
+            updateBg(); // init
+        }
+
+        // CSV Embedded Data
+        const rawCsvData = `Country,Tahun,Total_Emisi_Karbon,Anomali_Suhu_Laut_C,Red_List_Index
+Fiji,1993,0.729,-0.4,0.74
+Fiji,1994,0.723,-0.4,0.74
+Fiji,1995,0.737,0.1,0.74
+Fiji,1996,0.792,0.2,0.74
+Fiji,1997,0.764,-0.2,0.74
+Fiji,1998,0.743,0.1,0.74
+Fiji,1999,0.756,0.3,0.74
+Fiji,2000,0.815,0.4,0.74
+Fiji,2001,1.004,0.3,0.74
+Fiji,2002,0.835,0.3,0.73
+Fiji,2003,0.989,0.2,0.73
+Fiji,2004,1.293,0.2,0.73
+Fiji,2005,1.026,0.3,0.73
+Fiji,2006,1.147,0.2,0.73
+Fiji,2007,1.085,0.4,0.72
+Fiji,2008,1.299,-0.1,0.72
+Fiji,2009,1.107,0.3,0.72
+Fiji,2010,1.229,0.5,0.72
+Fiji,2011,1.401,0.2,0.71
+Fiji,2012,1.52,0.4,0.71
+Fiji,2013,1.644,0.5,0.71
+Fiji,2014,1.968,0.5,0.71
+Fiji,2015,2.158,0.6,0.71
+Fiji,2016,1.86,0.8,0.71
+Fiji,2017,2.029,0.7,0.7
+Fiji,2018,2.176,0.6,0.7
+Fiji,2019,2.238,0.7,0.7
+Fiji,2020,1.758,0.7,0.7
+Fiji,2021,2.012,0.5,0.7
+Fiji,2022,2.378,0.6,0.7
+French Polynesia,1993,0.844,-0.3,0.83
+French Polynesia,1994,0.835,-0.3,0.83
+French Polynesia,1995,0.865,-0.1,0.83
+French Polynesia,1996,0.841,0.0,0.83
+French Polynesia,1997,0.87,-0.2,0.82
+French Polynesia,1998,0.87,0.2,0.82
+French Polynesia,1999,0.916,0.1,0.82
+French Polynesia,2000,1.054,-0.1,0.82
+French Polynesia,2001,0.978,0.3,0.82
+French Polynesia,2002,0.957,0.5,0.82
+French Polynesia,2003,0.953,0.4,0.81
+French Polynesia,2004,0.963,0.3,0.81
+French Polynesia,2005,1.037,0.3,0.81
+French Polynesia,2006,0.923,0.3,0.81
+French Polynesia,2007,0.958,0.3,0.81
+French Polynesia,2008,1.077,0.0,0.81
+French Polynesia,2009,1.173,0.2,0.8
+French Polynesia,2010,1.216,0.5,0.8
+French Polynesia,2011,1.107,-0.2,0.8
+French Polynesia,2012,1.205,0.3,0.8
+French Polynesia,2013,1.208,0.4,0.8
+French Polynesia,2014,1.135,0.5,0.8
+French Polynesia,2015,1.144,0.7,0.79
+French Polynesia,2016,1.042,0.8,0.79
+French Polynesia,2017,1.066,0.8,0.79
+French Polynesia,2018,1.056,0.7,0.79
+French Polynesia,2019,1.127,0.7,0.78
+French Polynesia,2020,0.941,0.6,0.78
+French Polynesia,2021,1.072,0.3,0.78
+French Polynesia,2022,1.096,0.5,0.78
+Kiribati,1993,0.022,-0.2,0.87
+Kiribati,1994,0.022,-0.1,0.87
+Kiribati,1995,0.022,0.2,0.87
+Kiribati,1996,0.029,0.3,0.87
+Kiribati,1997,0.029,-0.1,0.87
+Kiribati,1998,0.029,0.2,0.87
+Kiribati,1999,0.029,0.2,0.86
+Kiribati,2000,0.033,0.1,0.86
+Kiribati,2001,0.037,0.3,0.86
+Kiribati,2002,0.048,0.4,0.86
+Kiribati,2003,0.062,0.4,0.86
+Kiribati,2004,0.062,0.4,0.86
+Kiribati,2005,0.066,0.5,0.85
+Kiribati,2006,0.062,0.3,0.85
+Kiribati,2007,0.066,0.3,0.85
+Kiribati,2008,0.066,-0.1,0.85
+Kiribati,2009,0.062,0.5,0.84
+Kiribati,2010,0.066,0.4,0.84
+Kiribati,2011,0.07,-0.1,0.84
+Kiribati,2012,0.07,0.3,0.84
+Kiribati,2013,0.062,0.4,0.84
+Kiribati,2014,0.062,0.6,0.83
+Kiribati,2015,0.062,0.8,0.83
+Kiribati,2016,0.066,1.0,0.83
+Kiribati,2017,0.07,0.7,0.83
+Kiribati,2018,0.073,0.7,0.83
+Kiribati,2019,0.077,0.7,0.82
+Kiribati,2020,0.073,0.5,0.82
+Kiribati,2021,0.077,0.5,0.82
+Kiribati,2022,0.081,0.6,0.82
+Marshall Islands,1993,0.077,-0.2,0.92
+Marshall Islands,1994,0.088,-0.1,0.92
+Marshall Islands,1995,0.092,0.3,0.92
+Marshall Islands,1996,0.095,0.3,0.92
+Marshall Islands,1997,0.095,-0.1,0.91
+Marshall Islands,1998,0.092,0.3,0.91
+Marshall Islands,1999,0.103,0.2,0.91
+Marshall Islands,2000,0.103,-0.1,0.91
+Marshall Islands,2001,0.103,0.4,0.91
+Marshall Islands,2002,0.106,0.6,0.91
+Marshall Islands,2003,0.103,0.5,0.91
+Marshall Islands,2004,0.103,0.5,0.9
+Marshall Islands,2005,0.117,0.6,0.9
+Marshall Islands,2006,0.117,0.4,0.9
+Marshall Islands,2007,0.121,0.4,0.9
+Marshall Islands,2008,0.125,-0.1,0.9
+Marshall Islands,2009,0.117,0.5,0.9
+Marshall Islands,2010,0.125,0.4,0.89
+Marshall Islands,2011,0.121,-0.1,0.89
+Marshall Islands,2012,0.121,0.3,0.89
+Marshall Islands,2013,0.128,0.5,0.89
+Marshall Islands,2014,0.132,0.6,0.89
+Marshall Islands,2015,0.136,0.7,0.88
+Marshall Islands,2016,0.143,1.0,0.88
+Marshall Islands,2017,0.158,0.8,0.88
+Marshall Islands,2018,0.165,0.7,0.88
+Marshall Islands,2019,0.176,0.8,0.88
+Marshall Islands,2020,0.169,0.6,0.87
+Marshall Islands,2021,0.176,0.6,0.87
+Marshall Islands,2022,0.176,0.8,0.87
+Nauru,1993,0.125,-0.1,0.88
+Nauru,1994,0.114,0.0,0.88
+Nauru,1995,0.117,0.2,0.88
+Nauru,1996,0.11,0.3,0.88
+Nauru,1997,0.103,0.0,0.88
+Nauru,1998,0.114,0.2,0.87
+Nauru,1999,0.099,0.3,0.87
+Nauru,2000,0.077,0.0,0.87
+Nauru,2001,0.07,0.3,0.87
+Nauru,2002,0.059,0.5,0.87
+Nauru,2003,0.059,0.4,0.87
+Nauru,2004,0.055,0.4,0.86
+Nauru,2005,0.048,0.5,0.86
+Nauru,2006,0.044,0.3,0.86
+Nauru,2007,0.048,0.3,0.86
+Nauru,2008,0.048,-0.2,0.86
+Nauru,2009,0.044,0.5,0.86
+Nauru,2010,0.048,0.4,0.85
+Nauru,2011,0.048,-0.1,0.85
+Nauru,2012,0.044,0.3,0.85
+Nauru,2013,0.044,0.4,0.85
+Nauru,2014,0.048,0.6,0.85
+Nauru,2015,0.055,0.7,0.85
+Nauru,2016,0.062,0.9,0.84
+Nauru,2017,0.073,0.7,0.84
+Nauru,2018,0.077,0.7,0.84
+Nauru,2019,0.073,0.7,0.84
+Nauru,2020,0.073,0.6,0.84
+Nauru,2021,0.077,0.6,0.83
+Nauru,2022,0.084,0.7,0.83
+New Caledonia,1993,1.828,-0.5,0.72
+New Caledonia,1994,1.971,-0.6,0.72
+New Caledonia,1995,1.996,-0.1,0.72
+New Caledonia,1996,2.029,0.2,0.71
+New Caledonia,1997,2.158,-0.3,0.71
+New Caledonia,1998,2.081,0.0,0.71
+New Caledonia,1999,2.443,0.1,0.71
+New Caledonia,2000,2.378,0.0,0.71
+New Caledonia,2001,2.348,0.3,0.7
+New Caledonia,2002,2.355,0.4,0.7
+New Caledonia,2003,2.612,0.3,0.7
+New Caledonia,2004,2.564,0.2,0.7
+New Caledonia,2005,2.784,0.3,0.7
+New Caledonia,2006,2.835,0.2,0.69
+New Caledonia,2007,3.136,0.3,0.69
+New Caledonia,2008,3.224,-0.1,0.69
+New Caledonia,2009,4.24,0.3,0.69
+New Caledonia,2010,3.953,0.4,0.68
+New Caledonia,2011,4.789,0.1,0.68
+New Caledonia,2012,4.833,0.3,0.68
+New Caledonia,2013,4.646,0.4,0.68
+New Caledonia,2014,5.423,0.5,0.68
+New Caledonia,2015,5.17,0.6,0.67
+New Caledonia,2016,5.321,0.8,0.67
+New Caledonia,2017,5.552,0.7,0.67
+New Caledonia,2018,6.01,0.6,0.67
+New Caledonia,2019,6.036,0.7,0.66
+New Caledonia,2020,6.021,0.6,0.66
+New Caledonia,2021,4.537,0.4,0.64
+New Caledonia,2022,5.115,0.9,0.64
+Palau,1993,0.308,-0.1,0.9
+Palau,1994,0.301,0.0,0.9
+Palau,1995,0.308,0.3,0.9
+Palau,1996,0.308,0.3,0.9
+Palau,1997,0.308,0.0,0.9
+Palau,1998,0.304,0.3,0.89
+Palau,1999,0.304,0.3,0.89
+Palau,2000,0.308,0.0,0.89
+Palau,2001,0.315,0.4,0.89
+Palau,2002,0.308,0.6,0.89
+Palau,2003,0.297,0.5,0.88
+Palau,2004,0.264,0.5,0.88
+Palau,2005,0.271,0.6,0.88
+Palau,2006,0.282,0.4,0.88
+Palau,2007,0.279,0.4,0.88
+Palau,2008,0.275,-0.1,0.88
+Palau,2009,0.279,0.6,0.87
+Palau,2010,0.209,0.6,0.79
+Palau,2011,0.216,0.4,0.78
+Palau,2012,0.224,0.4,0.77
+Palau,2013,0.227,0.6,0.76
+Palau,2014,0.22,0.5,0.75
+Palau,2015,0.205,0.2,0.74
+Palau,2016,0.213,0.6,0.73
+Palau,2017,0.216,0.7,0.73
+Palau,2018,0.213,0.5,0.72
+Palau,2019,0.22,0.3,0.71
+Palau,2020,0.213,0.7,0.7
+Palau,2021,0.213,0.8,0.69
+Palau,2022,0.218,0.8,0.68
+Papua New Guinea,1993,2.191,-0.6,0.92
+Papua New Guinea,1994,2.186,-0.1,0.92
+Papua New Guinea,1995,2.181,-0.1,0.91
+Papua New Guinea,1996,2.221,0.1,0.91
+Papua New Guinea,1997,2.27,0.1,0.91
+Papua New Guinea,1998,2.705,-0.1,0.91
+Papua New Guinea,1999,3.007,-0.2,0.9
+Papua New Guinea,2000,2.693,-0.1,0.9
+Papua New Guinea,2001,2.832,0.2,0.9
+Papua New Guinea,2002,2.844,0.4,0.9
+Papua New Guinea,2003,3.018,0.4,0.9
+Papua New Guinea,2004,3.221,0.4,0.89
+Papua New Guinea,2005,3.619,0.5,0.89
+Papua New Guinea,2006,3.666,0.4,0.89
+Papua New Guinea,2007,3.606,0.3,0.89
+Papua New Guinea,2008,3.903,0.1,0.88
+Papua New Guinea,2009,3.931,0.4,0.88
+Papua New Guinea,2010,4.409,0.4,0.88
+Papua New Guinea,2011,4.456,-0.1,0.88
+Papua New Guinea,2012,4.86,0.2,0.88
+Papua New Guinea,2013,5.138,0.4,0.87
+Papua New Guinea,2014,6.01,0.5,0.87
+Papua New Guinea,2015,6.002,0.7,0.87
+Papua New Guinea,2016,6.388,0.8,0.86
+Papua New Guinea,2017,6.868,0.7,0.86
+Papua New Guinea,2018,7.319,0.6,0.86
+Papua New Guinea,2019,7.636,0.6,0.85
+Papua New Guinea,2020,7.202,0.6,0.84
+Papua New Guinea,2021,8.13,0.6,0.83
+Papua New Guinea,2022,8.201,0.8,0.83
+Samoa,1993,0.117,-0.3,0.82
+Samoa,1994,0.11,-0.2,0.82
+Samoa,1995,0.125,0.0,0.82
+Samoa,1996,0.128,0.1,0.82
+Samoa,1997,0.128,-0.2,0.82
+Samoa,1998,0.132,0.1,0.81
+Samoa,1999,0.143,0.2,0.81
+Samoa,2000,0.147,0.1,0.81
+Samoa,2001,0.143,0.3,0.81
+Samoa,2002,0.147,0.5,0.81
+Samoa,2003,0.158,0.4,0.81
+Samoa,2004,0.165,0.4,0.8
+Samoa,2005,0.176,0.5,0.8
+Samoa,2006,0.176,0.3,0.8
+Samoa,2007,0.18,0.4,0.8
+Samoa,2008,0.176,0.0,0.8
+Samoa,2009,0.191,0.4,0.79
+Samoa,2010,0.191,0.4,0.79
+Samoa,2011,0.198,-0.1,0.79
+Samoa,2012,0.205,0.3,0.79
+Samoa,2013,0.213,0.4,0.79
+Samoa,2014,0.213,0.5,0.78
+Samoa,2015,0.246,0.7,0.78
+Samoa,2016,0.26,0.9,0.78
+Samoa,2017,0.279,0.8,0.78
+Samoa,2018,0.297,0.7,0.77
+Samoa,2019,0.312,0.8,0.77
+Samoa,2020,0.293,0.6,0.77
+Samoa,2021,0.293,0.5,0.77
+Samoa,2022,0.315,0.6,0.77
+Solomon Islands,1993,0.158,-0.5,0.9
+Solomon Islands,1994,0.154,-0.2,0.9
+Solomon Islands,1995,0.158,0.0,0.9
+Solomon Islands,1996,0.165,0.1,0.89
+Solomon Islands,1997,0.165,-0.1,0.89
+Solomon Islands,1998,0.165,0.1,0.89
+Solomon Islands,1999,0.158,0.1,0.89
+Solomon Islands,2000,0.154,-0.1,0.89
+Solomon Islands,2001,0.158,0.2,0.88
+Solomon Islands,2002,0.158,0.4,0.88
+Solomon Islands,2003,0.165,0.3,0.88
+Solomon Islands,2004,0.183,0.3,0.88
+Solomon Islands,2005,0.191,0.4,0.88
+Solomon Islands,2006,0.187,0.2,0.87
+Solomon Islands,2007,0.213,0.3,0.87
+Solomon Islands,2008,0.224,0.0,0.87
+Solomon Islands,2009,0.242,0.4,0.87
+Solomon Islands,2010,0.264,0.4,0.87
+Solomon Islands,2011,0.29,-0.1,0.86
+Solomon Islands,2012,0.286,0.2,0.86
+Solomon Islands,2013,0.301,0.3,0.86
+Solomon Islands,2014,0.323,0.5,0.86
+Solomon Islands,2015,0.319,0.7,0.86
+Solomon Islands,2016,0.374,0.8,0.85
+Solomon Islands,2017,0.392,0.7,0.85
+Solomon Islands,2018,0.378,0.6,0.85
+Solomon Islands,2019,0.407,0.6,0.85
+Solomon Islands,2020,0.352,0.5,0.84
+Solomon Islands,2021,0.363,0.5,0.84
+Solomon Islands,2022,0.385,0.6,0.84
+Tonga,1993,0.092,-0.4,0.84
+Tonga,1994,0.106,-0.3,0.84
+Tonga,1995,0.11,0.0,0.84
+Tonga,1996,0.114,0.1,0.84
+Tonga,1997,0.117,-0.2,0.84
+Tonga,1998,0.11,0.0,0.83
+Tonga,1999,0.125,0.2,0.83
+Tonga,2000,0.11,0.1,0.83
+Tonga,2001,0.121,0.3,0.83
+Tonga,2002,0.125,0.5,0.83
+Tonga,2003,0.136,0.4,0.82
+Tonga,2004,0.136,0.4,0.82
+Tonga,2005,0.121,0.5,0.82
+Tonga,2006,0.128,0.3,0.82
+Tonga,2007,0.128,0.4,0.82
+Tonga,2008,0.128,0.0,0.81
+Tonga,2009,0.139,0.4,0.81
+Tonga,2010,0.132,0.4,0.81
+Tonga,2011,0.11,-0.1,0.81
+Tonga,2012,0.114,0.3,0.81
+Tonga,2013,0.11,0.4,0.8
+Tonga,2014,0.128,0.5,0.8
+Tonga,2015,0.136,0.7,0.8
+Tonga,2016,0.161,0.9,0.8
+Tonga,2017,0.165,0.8,0.8
+Tonga,2018,0.194,0.7,0.79
+Tonga,2019,0.187,0.8,0.79
+Tonga,2020,0.18,0.6,0.79
+Tonga,2021,0.191,0.5,0.79
+Tonga,2022,0.198,0.6,0.79
+Tuvalu,1993,0.007,-0.2,0.91
+Tuvalu,1994,0.007,-0.1,0.91
+Tuvalu,1995,0.011,0.1,0.91
+Tuvalu,1996,0.007,0.2,0.91
+Tuvalu,1997,0.011,-0.2,0.91
+Tuvalu,1998,0.011,-0.2,0.91
+Tuvalu,1999,0.011,-0.3,0.9
+Tuvalu,2000,0.007,-0.1,0.9
+Tuvalu,2001,0.011,0.2,0.9
+Tuvalu,2002,0.011,0.5,0.89
+Tuvalu,2003,0.011,0.6,0.89
+Tuvalu,2004,0.011,0.6,0.89
+Tuvalu,2005,0.011,0.5,0.88
+Tuvalu,2006,0.011,0.4,0.88
+Tuvalu,2007,0.011,0.4,0.88
+Tuvalu,2008,0.011,-0.2,0.88
+Tuvalu,2009,0.011,0.4,0.87
+Tuvalu,2010,0.011,0.2,0.87
+Tuvalu,2011,0.011,-0.2,0.86
+Tuvalu,2012,0.011,0.3,0.86
+Tuvalu,2013,0.011,0.4,0.86
+Tuvalu,2014,0.011,0.6,0.85
+Tuvalu,2015,0.011,0.8,0.85
+Tuvalu,2016,0.011,1.0,0.85
+Tuvalu,2017,0.011,0.7,0.84
+Tuvalu,2018,0.011,0.7,0.84
+Tuvalu,2019,0.011,0.7,0.84
+Tuvalu,2020,0.011,0.5,0.83
+Tuvalu,2021,0.011,0.5,0.83
+Tuvalu,2022,0.015,0.6,0.83
+Vanuatu,1993,0.077,-0.5,0.9
+Vanuatu,1994,0.073,-0.3,0.9
+Vanuatu,1995,0.077,-0.1,0.9
+Vanuatu,1996,0.088,0.1,0.9
+Vanuatu,1997,0.092,-0.2,0.89
+Vanuatu,1998,0.084,-0.1,0.89
+Vanuatu,1999,0.092,0.1,0.89
+Vanuatu,2000,0.088,-0.1,0.89
+Vanuatu,2001,0.092,0.2,0.89
+Vanuatu,2002,0.084,0.4,0.88
+Vanuatu,2003,0.092,0.3,0.88
+Vanuatu,2004,0.092,0.3,0.88
+Vanuatu,2005,0.088,0.4,0.88
+Vanuatu,2006,0.084,0.2,0.88
+Vanuatu,2007,0.114,0.3,0.87
+Vanuatu,2008,0.103,0.0,0.87
+Vanuatu,2009,0.125,0.3,0.87
+Vanuatu,2010,0.121,0.4,0.87
+Vanuatu,2011,0.136,0.0,0.87
+Vanuatu,2012,0.117,0.2,0.86
+Vanuatu,2013,0.11,0.3,0.86
+Vanuatu,2014,0.15,0.5,0.86
+Vanuatu,2015,0.136,-0.1,0.69
+Vanuatu,2016,0.15,0.6,0.69
+Vanuatu,2017,0.143,0.5,0.69
+Vanuatu,2018,0.18,0.4,0.68
+Vanuatu,2019,0.165,0.3,0.68
+Vanuatu,2020,0.202,0.5,0.68
+Vanuatu,2021,0.216,0.6,0.67
+Vanuatu,2022,0.221,1.1,0.67`;
+
+        let globalData = [];
+        let charts = {};
+
+        // Translation Toggle (Blue EN / Orange FR)
+        function toggleLang() {
+            const body = document.body;
+            const btn = document.getElementById('langBtn');
+            if(body.classList.contains('lang-en')) {
+                body.classList.remove('lang-en');
+                body.classList.add('lang-fr');
+                btn.innerText = 'FR';
+                btn.classList.remove('bg-blue-600', 'shadow-[0_0_15px_rgba(37,99,235,0.4)]');
+                btn.classList.add('bg-orange-500', 'shadow-[0_0_15px_rgba(249,115,22,0.4)]');
+            } else {
+                body.classList.remove('lang-fr');
+                body.classList.add('lang-en');
+                btn.innerText = 'EN';
+                btn.classList.remove('bg-orange-500', 'shadow-[0_0_15px_rgba(249,115,22,0.4)]');
+                btn.classList.add('bg-blue-600', 'shadow-[0_0_15px_rgba(37,99,235,0.4)]');
+            }
+            
+            // Refresh charts for translated labels
+            const activeBtn = document.querySelector('button[id^="btn-"].bg-emerald-500').id;
+            let filterMode = 'All';
+            if(activeBtn === 'btn-PNG') filterMode = 'Papua New Guinea';
+            if(activeBtn === 'btn-NC') filterMode = 'New Caledonia';
+            Object.values(charts).forEach(c => c.destroy());
+            initCharts(filterMode);
+        }
+
+        // Initialize Everything
+        document.addEventListener('DOMContentLoaded', () => {
+            initScrollBackground();
+            
+            Papa.parse(rawCsvData, {
+                header: true, dynamicTyping: true, skipEmptyLines: true,
+                complete: function(results) {
+                    globalData = results.data;
+                    initMap();
+                    initCharts('All');
+                    initSimulator();
+                }
+            });
+        });
+
+        // Map Initialization (Colorful OSM Map)
+        function initMap() {
+            const map = L.map('pacificMap').setView([-10, 170], 3);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 20
+            }).addTo(map);
+
+            const locations = [
+                { name: "Fiji", coords: [-17.7134, 178.0650] },
+                { name: "French Polynesia", coords: [-17.6797, 210.5932] }, 
+                { name: "Kiribati", coords: [1.4167, 173.0000] },
+                { name: "Marshall Islands", coords: [7.1315, 171.1845] },
+                { name: "Nauru", coords: [-0.5228, 166.9315] },
+                { name: "New Caledonia", coords: [-20.9043, 165.6180] },
+                { name: "Palau", coords: [7.5150, 134.5825] },
+                { name: "Papua New Guinea", coords: [-6.3150, 143.9555] },
+                { name: "Samoa", coords: [-13.7590, 187.8954] },
+                { name: "Solomon Islands", coords: [-9.6457, 160.1562] },
+                { name: "Tonga", coords: [-21.1790, 184.8018] },
+                { name: "Tuvalu", coords: [-7.1095, 177.6493] },
+                { name: "Vanuatu", coords: [-15.3767, 166.9592] }
+            ];
+
+            locations.forEach(loc => {
+                L.circleMarker(loc.coords, {
+                    radius: 8,
+                    fillColor: "#ef4444", // Bright uniform red
+                    color: "#fff",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                }).addTo(map).bindPopup(`<strong style="color:#ef4444">${loc.name}</strong>`);
+            });
+        }
+
+        // Clean Chart Tooltips
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = 'sans-serif';
+        const getCleanTooltip = (callback) => ({
+            padding: 10, cornerRadius: 6, backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            titleColor: '#34d399', titleFont: { size: 13, weight: 'bold' },
+            bodySpacing: 4, bodyFont: { size: 12 },
+            callbacks: { label: callback }
+        });
+
+        window.filterData = function(regionName) {
+            document.querySelectorAll('button[id^="btn-"]').forEach(btn => {
+                btn.classList.remove('bg-emerald-500', 'text-slate-900', 'shadow-[0_0_15px_rgba(52,211,153,0.4)]');
+                btn.classList.add('bg-slate-800', 'text-slate-300');
+            });
+            const activeBtn = regionName === 'All' ? 'btn-All' : (regionName === 'Papua New Guinea' ? 'btn-PNG' : 'btn-NC');
+            const targetBtn = document.getElementById(activeBtn);
+            targetBtn.classList.add('bg-emerald-500', 'text-slate-900', 'shadow-[0_0_15px_rgba(52,211,153,0.4)]');
+            targetBtn.classList.remove('bg-slate-800', 'text-slate-300');
+
+            Object.values(charts).forEach(c => c.destroy());
+            initCharts(regionName);
+        };
+
+        function initCharts(filterMode) {
+            const isFr = document.body.classList.contains('lang-fr');
+            const avgLabel = isFr ? '11 Autres Nations (Moyenne)' : '11 Other Nations (Avg)';
+            const countries = [...new Set(globalData.map(r => r.Country))];
+            const years = [...new Set(globalData.map(r => r.Tahun))].sort((a, b) => a - b);
+            
+            // 1. Line Chart
+            let lineDatasets = [];
+            if (filterMode === 'All' || filterMode === 'Papua New Guinea') {
+                lineDatasets.push({
+                    label: 'Papua New Guinea', 
+                    data: years.map(y => globalData.find(r => r.Country === 'Papua New Guinea' && r.Tahun === y)?.Total_Emisi_Karbon || 0),
+                    borderColor: '#34d399', backgroundColor: 'transparent', tension: 0.3, borderWidth: 3
+                });
+            }
+            if (filterMode === 'All' || filterMode === 'New Caledonia') {
+                lineDatasets.push({
+                    label: 'New Caledonia', 
+                    data: years.map(y => globalData.find(r => r.Country === 'New Caledonia' && r.Tahun === y)?.Total_Emisi_Karbon || 0),
+                    borderColor: '#38bdf8', backgroundColor: 'transparent', tension: 0.3, borderWidth: 3
+                });
+            }
+            if (filterMode === 'All') {
+                lineDatasets.push({
+                    label: avgLabel, 
+                    data: years.map(y => {
+                        const rows = globalData.filter(r => r.Tahun === y && !['Papua New Guinea', 'New Caledonia'].includes(r.Country));
+                        return rows.reduce((s, r) => s + r.Total_Emisi_Karbon, 0) / rows.length;
+                    }),
+                    borderColor: '#64748b', borderDash: [5,5], backgroundColor: 'transparent', tension: 0.3, borderWidth: 2
+                });
+            }
+
+            charts.emission = new Chart(document.getElementById('emissionChart'), {
+                type: 'line', data: { labels: years, datasets: lineDatasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { tooltip: getCleanTooltip((ctx) => `${isFr ? 'Carbone' : 'Carbon'} ${ctx.parsed.y.toFixed(2)} MT`) },
+                    scales: { x: { grid: { color: '#1e293b' } }, y: { grid: { color: '#1e293b' } } }
+                }
+            });
+
+            // 2. Doughnut Chart
+            let doughnutData = countries.map(c => ({
+                country: c, val: globalData.filter(r => r.Country === c).reduce((s, r) => s + r.Total_Emisi_Karbon, 0)
+            })).sort((a, b) => b.val - a.val);
+            if(filterMode !== 'All') doughnutData = doughnutData.filter(d => d.country === filterMode);
+
+            charts.doughnut = new Chart(document.getElementById('doughnutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: doughnutData.map(d => d.country),
+                    datasets: [{
+                        data: doughnutData.map(d => d.val),
+                        backgroundColor: doughnutData.map(d => d.country === 'Papua New Guinea' ? '#34d399' : d.country === 'New Caledonia' ? '#38bdf8' : '#334155'),
+                        borderColor: '#020617', borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'right' },
+                        tooltip: getCleanTooltip((ctx) => `Total ${ctx.parsed.toFixed(2)} MT`)
+                    }
+                }
+            });
+
+            // 3. Bar Chart
+            let barData = countries.map(c => ({
+                country: c, val: globalData.filter(r => r.Country === c).reduce((s, r) => s + r.Anomali_Suhu_Laut_C, 0) / globalData.filter(r => r.Country === c).length
+            })).sort((a, b) => b.val - a.val);
+            if(filterMode !== 'All') barData = barData.filter(d => d.country === filterMode);
+
+            charts.temp = new Chart(document.getElementById('tempAnomalyChart'), {
+                type: 'bar',
+                data: {
+                    labels: barData.map(d => d.country),
+                    datasets: [{
+                        label: isFr ? 'Anomalie Moyenne' : 'Average Anomaly', data: barData.map(d => d.val),
+                        backgroundColor: barData.map(d => d.country === 'Papua New Guinea' ? '#34d399' : d.country === 'New Caledonia' ? '#38bdf8' : '#334155'),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: getCleanTooltip((ctx) => `${isFr ? 'Température' : 'Temperature'} ${ctx.parsed.y.toFixed(3)} °C`)
+                    },
+                    scales: { x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45, font:{size:10} } }, y: { grid: { color: '#1e293b' } } }
+                }
+            });
+
+            // 4. Area Chart
+            let areaDatasets = [];
+            if (filterMode === 'All' || filterMode === 'New Caledonia') {
+                areaDatasets.push({
+                    label: 'New Caledonia', 
+                    data: years.map(y => globalData.find(r => r.Country === 'New Caledonia' && r.Tahun === y)?.Red_List_Index || 0),
+                    borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.15)', fill: true, tension: 0.4
+                });
+            }
+            if (filterMode === 'All' || filterMode === 'Papua New Guinea') {
+                areaDatasets.push({
+                    label: 'Papua New Guinea', 
+                    data: years.map(y => globalData.find(r => r.Country === 'Papua New Guinea' && r.Tahun === y)?.Red_List_Index || 0),
+                    borderColor: '#34d399', backgroundColor: 'rgba(52, 211, 153, 0.15)', fill: true, tension: 0.4
+                });
+            }
+            if (filterMode === 'All') {
+                areaDatasets.push({
+                    label: avgLabel, 
+                    data: years.map(y => {
+                        const rows = globalData.filter(r => r.Tahun === y && !['Papua New Guinea', 'New Caledonia'].includes(r.Country));
+                        return rows.reduce((s, r) => s + r.Red_List_Index, 0) / rows.length;
+                    }),
+                    borderColor: '#64748b', backgroundColor: 'rgba(100, 116, 139, 0.05)', fill: true, tension: 0.4
+                });
+            }
+
+            charts.area = new Chart(document.getElementById('areaChart'), {
+                type: 'line', data: { labels: years, datasets: areaDatasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { tooltip: getCleanTooltip((ctx) => `${isFr ? 'Indice de Liste Rouge' : 'Red List Index'} ${ctx.parsed.y.toFixed(2)}`) },
+                    scales: { y: { min: 0.5, max: 1, grid: { color: '#1e293b' } }, x: { grid: { color: '#1e293b' } } }
+                }
+            });
+
+            // 5. Scatter Chart
+            const scatterFilter = (c) => globalData.filter(r => r.Country === c).map(r => ({ x: r.Anomali_Suhu_Laut_C, y: r.Red_List_Index }));
+            let scatterDatasets = [];
+            if (filterMode === 'All' || filterMode === 'Papua New Guinea') {
+                scatterDatasets.push({ label: 'Papua New Guinea', data: scatterFilter('Papua New Guinea'), backgroundColor: '#34d399', pointRadius: 5, pointHoverRadius: 8 });
+            }
+            if (filterMode === 'All' || filterMode === 'New Caledonia') {
+                scatterDatasets.push({ label: 'New Caledonia', data: scatterFilter('New Caledonia'), backgroundColor: '#38bdf8', pointRadius: 5, pointHoverRadius: 8 });
+            }
+            if (filterMode === 'All') {
+                scatterDatasets.push({ label: isFr ? 'Autres' : 'Others', data: countries.filter(c => !['Papua New Guinea', 'New Caledonia'].includes(c)).flatMap(scatterFilter), backgroundColor: '#475569', pointRadius: 3 });
+            }
+
+            charts.scatter = new Chart(document.getElementById('scatterChart'), {
+                type: 'scatter', data: { datasets: scatterDatasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { tooltip: getCleanTooltip((ctx) => [`${isFr ? 'Température' : 'Temperature'} ${ctx.parsed.x}°C`, `${isFr ? 'Indice de Liste Rouge' : 'Red List Index'} ${ctx.parsed.y}`]) },
+                    scales: { x: { title: {display:true, text: isFr ? 'Anomalie de Temp (°C)' : 'Temp Anomaly (°C)'}, grid: { color: '#1e293b' } }, y: { title: {display:true, text: isFr ? 'Indice de Liste Rouge' : 'Red List Index'}, grid: { color: '#1e293b' } } }
+                }
+            });
+
+            // 6. Bubble Chart
+            const bubbleFilter = (c) => globalData.filter(r => r.Country === c && r.Tahun === 2022).map(r => ({ x: r.Anomali_Suhu_Laut_C, y: r.Red_List_Index, r: r.Total_Emisi_Karbon * 3 }));
+            let bubbleDatasets = [];
+            if (filterMode === 'All' || filterMode === 'Papua New Guinea') {
+                bubbleDatasets.push({ label: 'Papua New Guinea (2022)', data: bubbleFilter('Papua New Guinea'), backgroundColor: 'rgba(52, 211, 153, 0.7)', borderColor: '#34d399' });
+            }
+            if (filterMode === 'All' || filterMode === 'New Caledonia') {
+                bubbleDatasets.push({ label: 'New Caledonia (2022)', data: bubbleFilter('New Caledonia'), backgroundColor: 'rgba(56, 189, 248, 0.7)', borderColor: '#38bdf8' });
+            }
+            if (filterMode === 'All') {
+                bubbleDatasets.push({ label: isFr ? 'Autres (2022)' : 'Others (2022)', data: countries.filter(c => !['Papua New Guinea', 'New Caledonia'].includes(c)).flatMap(bubbleFilter), backgroundColor: 'rgba(100, 116, 139, 0.5)', borderColor: '#64748b' });
+            }
+
+            charts.bubble = new Chart(document.getElementById('bubbleChart'), {
+                type: 'bubble', data: { datasets: bubbleDatasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { tooltip: getCleanTooltip((ctx) => [`${isFr ? 'Température' : 'Temperature'} ${ctx.parsed.x}°C`, `${isFr ? 'Indice de Liste Rouge' : 'Red List Index'} ${ctx.parsed.y}`, `${isFr ? 'Carbone' : 'Carbon'} ${(ctx.raw.r / 3).toFixed(2)} MT`]) },
+                    scales: { x: { title: {display:true, text: isFr ? 'Anomalie de Temp (°C)' : 'Temp Anomaly (°C)'}, grid: { color: '#1e293b' } }, y: { title: {display:true, text: isFr ? 'Indice de Liste Rouge' : 'Red List Index'}, grid: { color: '#1e293b' } } }
+                }
+            });
+        }
+
+        // Simulator Interaction
+        function initSimulator() {
+            const emSlider = document.getElementById('em-slider');
+            const tempSlider = document.getElementById('temp-slider');
+            const rliResult = document.getElementById('rli-result');
+            const rliGauge = document.getElementById('rli-gauge');
+            const rliStatus = document.getElementById('rli-status');
+            
+            const baseRLI = 0.64;
+
+            function updateSim() {
+                const isFr = document.body.classList.contains('lang-fr');
+                const emVal = parseInt(emSlider.value);
+                const tempVal = parseFloat(tempSlider.value);
+                
+                document.getElementById('em-val').innerText = `-${emVal}%`;
+                document.getElementById('temp-val').innerText = `-${tempVal.toFixed(1)} °C`;
+                
+                const improvement = (tempVal * 0.15) + ((emVal / 100) * 0.08);
+                let newRLI = baseRLI + improvement;
+                if (newRLI > 1.0) newRLI = 1.0;
+
+                rliResult.innerText = newRLI.toFixed(2);
+                
+                if(newRLI > 0.85) {
+                    rliGauge.style.borderColor = '#34d399'; 
+                    rliStatus.innerText = isFr ? 'Rétablissement Écologique Atteint' : 'Ecological Recovery Achieved';
+                    rliStatus.className = 'mt-5 text-sm font-medium text-emerald-400 px-4 py-1.5 bg-emerald-500/10 rounded-full border border-emerald-500/20';
+                } else if(newRLI > 0.75) {
+                    rliGauge.style.borderColor = '#fbbf24'; 
+                    rliStatus.innerText = isFr ? 'En Stabilisation mais Vulnérable' : 'Stabilizing but Vulnerable';
+                    rliStatus.className = 'mt-5 text-sm font-medium text-amber-400 px-4 py-1.5 bg-amber-500/10 rounded-full border border-amber-500/20';
+                } else {
+                    rliGauge.style.borderColor = '#f43f5e'; 
+                    rliStatus.innerText = isFr ? 'Système Toujours en Crise' : 'System Still in Crisis';
+                    rliStatus.className = 'mt-5 text-sm font-medium text-rose-400 px-4 py-1.5 bg-rose-500/10 rounded-full border border-rose-500/20';
+                }
+            }
+            emSlider.addEventListener('input', updateSim);
+            tempSlider.addEventListener('input', updateSim);
+            
+            document.getElementById('langBtn').addEventListener('click', () => setTimeout(updateSim, 50));
+        }
+    </script>
+</body>
+</html>
